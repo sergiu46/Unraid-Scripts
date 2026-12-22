@@ -72,7 +72,7 @@ drive_temp_state() {
     device=$(ls -l /dev/disk/by-id/ | grep -E "${device_id}" | awk '{print $NF}' | sed 's#.*/##' | head -1)
     drive_temp=0
     state="n/a"
-    status="n/a"
+    status="off"
     
     if [[ "$device" == "nvme"* ]]; then
         drive_temp=$(nvme smart-log "/dev/${device%n*}" 2>/dev/null | awk '/^temperature/ { t=$3; u=$4; if(u ~ /°F/) { printf "%.0f\n", (t-32)*5/9 } else { printf "%.0f\n", t } }' )
@@ -83,13 +83,16 @@ drive_temp_state() {
         
         if [[ "${state}" == "active/idle" ]]; then
             drive_temp=$(smartctl -A "/dev/$device" 2>/dev/null | awk '/Temperature_Celsius|Airflow_Temperature_C/ {print $10}')
+            [[ -z "$drive_temp" ]] && drive_temp=0
             status="on"
             
         elif [[ "$state" == "standby" ]]; then
+            drive_temp=0
             status="off"
             
         elif [[ "$state" == "unknown" ]]; then
             drive_temp=$(smartctl -A "/dev/$device" 2>/dev/null | awk '/Temperature_Celsius/ {print $10}')
+            [[ -z "$drive_temp" ]] && drive_temp=0
             
             # Check if drive is awake with smartctl
             is_awake=$(smartctl --nocheck standby -i /dev/${device} | grep 'Power mode is' | egrep -c 'ACTIVE|IDLE')
@@ -98,6 +101,9 @@ drive_temp_state() {
             else 
                 status="off"
             fi
+        else
+            drive_temp=0
+            status="off"
         fi
     fi
     
