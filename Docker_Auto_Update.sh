@@ -190,7 +190,7 @@ for CONTAINER in $CONTAINERS; do
     fi
 
     # Brief pause between containers to prevent rate-limiting registries (e.g., lscr.io / GHCR)
-    sleep 1
+    sleep 10
 done
 
 if [ "$PRUNE_DANGLING" == "true" ]; then
